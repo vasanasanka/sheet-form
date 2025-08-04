@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Submit to Google Sheet</title>
+  <style>
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    table, th, td {
+      border: 1px solid black;
+    }
+
+    th, td {
+      padding: 8px;
+      text-align: left;
+    }
+
+    .highlight {
+      background-color: #d4edda; /* light green */
+    }
+  </style>
+</head>
+<body>
+  <h2>Submit Transaction</h2>
+  <form id="dataForm">
+    <label>Date: <input type="date" name="date" required></label><br><br>
+    <label>Description: <input type="text" name="description" required></label><br><br>
+    <label>Cash In: <input type="number" name="cashIn"></label><br><br>
+    <label>Card In: <input type="number" name="cardIn"></label><br><br>
+    <label>Cash Out: <input type="number" name="cashOut"></label><br><br>
+    <label>Card Out: <input type="number" name="cardOut"></label><br><br>
+    <label>Category: <input type="text" name="category"></label><br><br>
+    <label>Labels: <input type="text" name="labels"></label><br><br>
+    <button type="submit">Submit</button>
+  </form>
+
+  <hr>
+  <h3>Last 5 Entries</h3>
+  <table id="entriesTable">
+    <thead></thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const webAppURL = "https://script.google.com/macros/s/AKfycbw4s2dT0jMmVsSPOveepV2kK0WZjphJ6ivJdIpdBigdY6se-m-3BFhTX2Rla_SCO8_9/exec"; // replace this with your actual URL
+
+    function loadEntries() {
+      fetch(webAppURL)
+        .then(res => res.json())
+        .then(data => {
+          const table = document.getElementById("entriesTable");
+          const thead = table.querySelector("thead");
+          const tbody = table.querySelector("tbody");
+
+          if (data.length === 0) return;
+
+          // Build header
+          thead.innerHTML = "<tr>" + Object.keys(data[0])
+            .map(key => `<th>${key}</th>`).join('') + "</tr>";
+
+          // Build rows
+          tbody.innerHTML = data.map((row, index) => {
+            const rowHTML = Object.values(row)
+              .map(val => `<td>${val}</td>`).join('');
+
+            // Highlight the last row (newest)
+            const className = (index === data.length - 1) ? 'highlight' : '';
+            return `<tr class="${className}">${rowHTML}</tr>`;
+          }).join('');
+        })
+        .catch(err => {
+          console.error("Failed to load entries:", err);
+        });
+    }
+
+    document.getElementById("dataForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const form = e.target;
+      const formData = new FormData(form);
+      const encoded = new URLSearchParams(formData);
+
+      fetch(webAppURL, {
+        method: "POST",
+        body: encoded
+      })
+      .then(response => response.text())
+      .then(result => {
+        alert("Submitted: " + result);
+        form.reset();
+
+        // Wait 1 second before reloading entries to give Sheets time to update
+        setTimeout(loadEntries, 1000);
+      })
+      .catch(error => {
+        alert("Error: " + error);
+      });
+    });
+
+    // Load entries when the page first loads
+    loadEntries();
+  </script>
+</body>
+</html>
